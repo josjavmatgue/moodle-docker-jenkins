@@ -1,0 +1,62 @@
+# ¿Qué es esto?
+# Este archivo le dice a Docker cómo preparar el servidor web
+# donde va a vivir Moodle (la plataforma educativa).
+
+# Usamos PHP 8.2 con Apache como servidor web
+FROM php:8.2-apache
+
+# -----------------------------------------------------------
+# PASO 1: Instalar programas extra que Moodle necesita
+# -----------------------------------------------------------
+RUN apt-get update && apt-get install -y \
+        libpng-dev \
+        libjpeg-dev \
+        libfreetype6-dev \
+        libzip-dev \
+        libxml2-dev \
+        libicu-dev \
+        libonig-dev \
+        libcurl4-openssl-dev \
+        wget \
+    && rm -rf /var/lib/apt/lists/*
+# -----------------------------------------------------------
+# PASO 2: Instalar extensiones de PHP que Moodle usa
+# (son como "plugins" que PHP necesita para funcionar con Moodle)
+# -----------------------------------------------------------
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install gd intl mysqli pdo pdo_mysql zip mbstring xml curl exif opcache
+
+# -----------------------------------------------------------
+# PASO 3: Ajustar los límites de PHP
+# (para que Moodle pueda subir archivos grandes, etc.)
+# -----------------------------------------------------------
+RUN echo "upload_max_filesize = 100M" >> /usr/local/etc/php/conf.d/moodle.ini \
+    && echo "post_max_size = 100M"    >> /usr/local/etc/php/conf.d/moodle.ini \
+    && echo "memory_limit = 256M"     >> /usr/local/etc/php/conf.d/moodle.ini \
+    && echo "max_input_vars = 5000"   >> /usr/local/etc/php/conf.d/moodle.ini
+
+# -----------------------------------------------------------
+# PASO 4: Activar mod_rewrite en Apache
+# (necesario para que las URLs de Moodle funcionen bien)
+# -----------------------------------------------------------
+RUN a2enmod rewrite
+
+# PASO 5: Descargar Moodle y colocarlo en el servidor web
+WORKDIR /var/www/html
+
+RUN wget -q -O moodle.tgz https://download.moodle.org/download.php/direct/stable405/moodle-latest-405.tgz \
+    && tar -xzf moodle.tgz --strip-components=1 \
+    && rm moodle.tgz \
+    && chown -R www-data:www-data /var/www/html
+
+# PASO 6: Crear la carpeta donde Moodle guarda los archivos
+RUN mkdir -p /var/moodledata \
+    && chown -R www-data:www-data /var/moodledata
+# Puerto por donde se accede al sitio web
+EXPOSE 80
+
+# Carpeta de datos como volumen para que no se borren al reiniciar
+VOLUME ["/var/moodledata"]
+
+# Comando para iniciar Apache cuando el contenedor arranque
+CMD ["apache2-foreground"]

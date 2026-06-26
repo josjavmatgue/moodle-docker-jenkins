@@ -1,0 +1,61 @@
+# ¿Qué es este archivo?
+# docker-compose.yml une los dos contenedores (MySQL y Moodle)
+# para que trabajen juntos como un solo sistema.
+
+version: "3.9"
+
+services:
+
+  # ============================================================
+  # SERVICIO 1: La base de datos (MySQL)
+  # ============================================================
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile.mysql     # Usa el Dockerfile que creamos para MySQL
+    container_name: moodle_db          # Nombre del contenedor
+    restart: unless-stopped            # Se reinicia solo si falla
+    volumes:
+      - datos_mysql:/var/lib/mysql     # Guarda los datos aunque el contenedor se apague
+    networks:
+      - red_moodle                     # Comparte red con el contenedor de Moodle
+
+  # ============================================================
+  # SERVICIO 2: El sitio web de Moodle
+  # ============================================================
+  moodle:
+    build:
+      context: .
+      dockerfile: Dockerfile.moodle    # Usa el Dockerfile que creamos para Moodle
+    container_name: moodle_app         # Nombre del contenedor
+    restart: unless-stopped
+    depends_on:
+      - db                             # Espera a que la base de datos esté lista primero
+    ports:
+      - "80:80"                        # Expone el puerto 80 → puedes entrar desde el navegador
+    environment:
+      # Estos datos deben coincidir con los que pusiste en Dockerfile.mysql
+      MOODLE_DB_HOST:     db
+      MOODLE_DB_NAME:     moodle
+      MOODLE_DB_USER:     usuario_moodle
+      MOODLE_DB_PASSWORD: clave1234
+    volumes:
+      - datos_moodle:/var/moodledata   # Guarda los archivos subidos por los usuarios
+    networks:
+      - red_moodle
+
+# ============================================================
+# VOLÚMENES: carpetas persistentes fuera de los contenedores
+# (los datos no se pierden si apagas o reinicias)
+# ============================================================
+volumes:
+  datos_mysql:
+  datos_moodle:
+
+# ============================================================
+# RED: canal privado entre los contenedores
+# (así Moodle puede hablar con MySQL de forma segura)
+# ============================================================
+networks:
+  red_moodle:
+    driver: bridge
