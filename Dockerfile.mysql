@@ -1,16 +1,10 @@
-# ¿Qué es esto?
-# Este archivo le dice a Docker cómo preparar la base de datos
-# que Moodle necesita para guardar cursos, usuarios, etc.
-
-# Usamos MySQL versión 8 como base
 FROM mysql:8.0
 
-# Aquí definimos los datos de acceso a la base de datos
-# (puedes cambiarlos si quieres, pero recuerda cambiarlos también en docker-compose.yml)
-ENV MYSQL_ROOT_PASSWORD=root1234        
-ENV MYSQL_DATABASE=moodle               
-ENV MYSQL_USER=usuario_moodle           
-ENV MYSQL_PASSWORD=clave1234            
+ENV MYSQL_ROOT_PASSWORD=root1234
+ENV MYSQL_DATABASE=moodle
+ENV MYSQL_USER=usuario_moodle
+ENV MYSQL_PASSWORD=clave1234
 
-# Le decimos a MySQL que use UTF-8 para soportar tildes y caracteres especiales
 CMD ["mysqld", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+
+
